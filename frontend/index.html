@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudNova — Weather Forecast Dashboard</title>
+
+  <!-- Tailwind: built stylesheet (npm run build:css in frontend/). -->
+  <link href="css/tailwind.css" rel="stylesheet">
+  <script>
+    // Dev fallback: if css/tailwind.css has not been built yet, load the Tailwind CDN instead.
+    window.addEventListener('load', function () {
+      var probe = document.createElement('div');
+      probe.className = 'hidden';
+      document.body.appendChild(probe);
+      var styled = getComputedStyle(probe).display === 'none';
+      probe.remove();
+      if (styled) return;
+      var cdn = document.createElement('script');
+      cdn.src = 'https://cdn.tailwindcss.com?plugins=forms,container-queries';
+      cdn.onload = function () {
+        var cfg = document.createElement('script');
+        cfg.src = 'js/tailwind.config.js';
+        document.head.appendChild(cfg);
+      };
+      document.head.appendChild(cdn);
+    });
+  </script>
+
+  <!-- Fonts & icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+
+  <!-- Google Sign-In -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <!-- Custom styles -->
+  <link href="css/styles.css" rel="stylesheet">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+
+    <!-- Top Navigation & Command Bar -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-[1320px] mx-auto px-page-margin py-gutter-md flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">partly_cloudy_day</span>
+            </span>
+            <div>
+              <span class="font-headline text-title-lg text-light-on-surface block leading-none">CloudNova</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">Precision Weather</span>
+            </div>
+          </div>
+
+          <!-- Mobile Unit Toggle -->
+          <div class="flex md:hidden items-center gap-gutter-xs">
+            <button type="button" id="unit-toggle-mobile" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span class="font-mono text-mono-sm tabular-nums unit-label">°F / mph</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search -->
+        <div class="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center justify-end gap-gutter-md max-w-2xl">
+          <form id="city-search-form" role="search" class="relative flex items-center flex-1 bg-light-surface-container-lowest border border-light-outline-variant rounded-full px-gutter-md py-gutter-xs focus-within:ring-2 focus-within:ring-light-primary focus-within:border-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-light-on-surface-variant text-title-lg mr-gutter-sm" aria-hidden="true">search</span>
+            <input id="city-search-input" type="search" maxlength="80" aria-label="Search city" placeholder="Search a city (e.g. Negombo, London)..." class="w-full bg-transparent border-0 p-gutter-xs text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+            <button type="button" id="geo-btn" aria-label="Use my location" title="Use my location" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">my_location</span>
+            </button>
+            <button type="submit" id="search-submit" aria-label="Search" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_forward</span>
+            </button>
+          </form>
+
+          <div class="hidden md:flex items-center gap-gutter-sm">
+            <button type="button" id="unit-toggle-btn" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span class="font-mono text-mono-sm tabular-nums unit-label">°F / mph</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved stations + account (the account box wraps onto its own line on narrow screens) -->
+      <div class="max-w-[1320px] mx-auto px-page-margin pb-gutter-sm flex flex-wrap items-center gap-x-gutter-md gap-y-gutter-sm">
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span class="font-label text-label-sm text-light-on-surface-variant mr-gutter-xs">Stations:</span>
+          <div id="city-pills" class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Saved weather stations"></div>
+        </div>
+        <div id="auth-box" class="flex items-center gap-gutter-sm sm:ml-auto"></div>
+      </div>
+    </header>
+
+    <!-- Main dashboard -->
+    <main id="dashboard" data-loading="true" class="flex-1 max-w-[1320px] w-full mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Loading / error banner -->
+      <div id="status-banner" role="status" aria-live="polite" hidden></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- Left Column -->
+        <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+          <!-- Hero Current Conditions Card -->
+          <article class="loading-fade bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-lg">
+            <header class="flex flex-wrap items-start justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex flex-wrap items-center gap-gutter-sm">
+                  <h1 id="hero-city" class="font-headline text-headline-lg text-light-on-surface">Loading…</h1>
+                  <button type="button" id="fav-btn" hidden aria-pressed="false" aria-label="Save this city" title="Save this city" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:text-accent hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <span id="fav-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">star</span>
+                  </button>
+                  <span id="hero-aqi-badge" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low text-success border border-light-outline-variant">
+                    <span class="font-label text-label-sm">AQI —</span>
+                  </span>
+                </div>
+                <p id="hero-meta" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums text-balance">—</p>
+              </div>
+
+              <span id="hero-alert-badge" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container text-light-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">explore</span>
+                <span id="hero-outdoor-tag" class="font-label text-label-sm">—</span>
+              </span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-center">
+              <div class="sm:col-span-5 flex items-center gap-gutter-md">
+                <span id="hero-icon" class="material-symbols-outlined text-accent" style="font-size: 56px;" aria-hidden="true">cloud</span>
+                <div>
+                  <div id="hero-temp" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface tabular-nums leading-none">—</div>
+                  <p id="hero-condition" class="font-title text-title-md text-light-on-surface-variant mt-gutter-xs">—</p>
+                </div>
+              </div>
+
+              <div class="sm:col-span-7 bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+                <p id="hero-summary" class="font-body text-body-md text-light-on-surface text-pretty">Fetching live conditions…</p>
+                <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+                  <div>
+                    <span class="font-label text-label-sm text-light-on-surface-variant block">Feels like</span>
+                    <span id="hero-feels" class="font-mono text-mono-md text-light-on-surface tabular-nums">—</span>
+                  </div>
+                  <div>
+                    <span class="font-label text-label-sm text-light-on-surface-variant block">High / Low</span>
+                    <span id="hero-hilo" class="font-mono text-mono-md text-light-on-surface tabular-nums">—</span>
+                  </div>
+                  <div>
+                    <span class="font-label text-label-sm text-light-on-surface-variant block">Daylight</span>
+                    <span id="hero-daylight" class="font-mono text-mono-md text-light-on-surface tabular-nums">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Hourly Timeline Card -->
+          <article class="loading-fade bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h2 class="font-title text-title-lg text-light-on-surface">Hourly forecast</h2>
+                <p id="hourly-selected-readout" class="font-mono text-mono-sm text-light-primary tabular-nums mt-gutter-xs">—</p>
+              </div>
+
+              <div>
+                <div role="tablist" aria-label="Hourly chart metric" class="inline-flex items-center gap-gutter-xs bg-light-surface-container-low p-gutter-xs rounded-full border border-light-outline-variant">
+                  <button role="tab" type="button" id="tab-temp" data-metric="temp" aria-selected="true" tabindex="0" class="hourly-tab px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <span class="font-label text-label-md">Temp</span>
+                  </button>
+                  <button role="tab" type="button" id="tab-precip" data-metric="precip" aria-selected="false" tabindex="-1" class="hourly-tab px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <span class="font-label text-label-md">Rain</span>
+                  </button>
+                  <button role="tab" type="button" id="tab-wind" data-metric="wind" aria-selected="false" tabindex="-1" class="hourly-tab px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <span class="font-label text-label-md">Wind</span>
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <div class="bg-light-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="w-full overflow-x-auto">
+                <div class="min-w-[540px] flex flex-col gap-gutter-xs">
+                  <svg id="hourly-svg" viewBox="0 0 600 110" class="w-full h-28 overflow-visible" aria-label="Hourly weather trend chart"></svg>
+                  <div id="hourly-columns" class="grid grid-cols-8 gap-gutter-xs"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Atmospheric metrics -->
+          <section aria-label="Atmospheric details" class="loading-fade grid grid-cols-2 sm:grid-cols-4 gap-gutter-md items-stretch">
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+              <header class="flex items-center justify-between gap-gutter-xs">
+                <h3 class="font-label text-label-md text-light-on-surface-variant">UV Index</h3>
+                <span class="material-symbols-outlined text-accent text-title-lg" aria-hidden="true">wb_sunny</span>
+              </header>
+              <div>
+                <p id="metric-uv" class="font-headline text-headline-md text-light-on-surface tabular-nums">—</p>
+                <p id="metric-uv-note" class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">—</p>
+              </div>
+            </article>
+
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+              <header class="flex items-center justify-between gap-gutter-xs">
+                <h3 class="font-label text-label-md text-light-on-surface-variant">Wind &amp; Gusts</h3>
+                <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">air</span>
+              </header>
+              <div>
+                <p id="metric-wind" class="font-headline text-headline-md text-light-on-surface tabular-nums">—</p>
+                <p id="metric-wind-note" class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">—</p>
+              </div>
+            </article>
+
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+              <header class="flex items-center justify-between gap-gutter-xs">
+                <h3 class="font-label text-label-md text-light-on-surface-variant">Visibility</h3>
+                <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">visibility</span>
+              </header>
+              <div>
+                <p id="metric-vis" class="font-headline text-headline-md text-light-on-surface tabular-nums">—</p>
+                <p id="metric-vis-note" class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">—</p>
+              </div>
+            </article>
+
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+              <header class="flex items-center justify-between gap-gutter-xs">
+                <h3 class="font-label text-label-md text-light-on-surface-variant">Pressure</h3>
+                <span class="material-symbols-outlined text-light-primary text-title-lg" aria-hidden="true">speed</span>
+              </header>
+              <div>
+                <p id="metric-pressure" class="font-headline text-headline-md text-light-on-surface tabular-nums">—</p>
+                <p id="metric-humidity-note" class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">—</p>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <!-- Right Column: Prolog advice + 10-day outlook -->
+        <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+
+          <!-- Prolog Advice Card -->
+          <article id="advice-card" class="loading-fade bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-title text-title-lg text-light-on-surface">Advice</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Worked out by the Prolog rule engine</p>
+              </div>
+              <span class="material-symbols-outlined text-light-primary text-headline-md" aria-hidden="true">lightbulb</span>
+            </header>
+            <div id="advice-chips" class="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm"></div>
+            <ul id="advice-list" class="flex flex-col gap-gutter-xs list-disc pl-gutter-lg font-body text-body-md text-light-on-surface"></ul>
+          </article>
+
+          <!-- 10-Day Outlook Card -->
+          <article class="loading-fade bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-title text-title-lg text-light-on-surface">10-day outlook</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Select a day for wind &amp; UV details</p>
+              </div>
+              <span class="material-symbols-outlined text-light-primary text-headline-md" aria-hidden="true">calendar_month</span>
+            </header>
+
+            <div id="tenday-list" class="flex flex-col divide-y divide-light-outline-variant"></div>
+          </article>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- App scripts: dashboard first, then the account / Prolog-lab panel -->
+  <script src="js/app.js"></script>
+  <script src="js/panel.js"></script>
+</body>
+</html>

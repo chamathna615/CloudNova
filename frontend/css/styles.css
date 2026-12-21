@@ -1,0 +1,28 @@
+/* CloudNova — custom styles (Tailwind utilities are applied in index.html) */
+
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Cards dim slightly while the live data has not arrived yet. */
+.loading-fade {
+  transition: opacity 150ms ease-out;
+}
+main[data-loading="true"] .loading-fade {
+  opacity: 0.6;
+}

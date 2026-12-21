@@ -1,0 +1,19 @@
+services:
+  prolog:
+    build: ./backend/prolog
+    environment:
+      PROLOG_BIND: 0.0.0.0
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: backend/.env
+    environment:
+      PROLOG_URL: http://prolog:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prolog
+    restart: unless-stopped
